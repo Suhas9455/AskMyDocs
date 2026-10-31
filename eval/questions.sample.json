@@ -1,0 +1,20 @@
+[
+  {
+    "question": "How do I reset the device to factory settings?",
+    "ground_truth": "Replace with the correct answer from your product guide.",
+    "expected_sources": ["Product_Guide.pdf"],
+    "answerable": true
+  },
+  {
+    "question": "What is the refund window for annual plans?",
+    "ground_truth": "Replace with the correct answer from your FAQ.",
+    "expected_sources": ["FAQ.pdf"],
+    "answerable": true
+  },
+  {
+    "question": "What is the CEO's favourite colour?",
+    "ground_truth": "",
+    "expected_sources": [],
+    "answerable": false
+  }
+]
