@@ -1,10 +1,13 @@
 import atexit
+import logging
 
 from langchain_qdrant import QdrantVectorStore
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, FieldCondition, Filter, MatchValue, VectorParams
 
 from . import config
+
+log = logging.getLogger("document-search")
 
 _client: QdrantClient | None = None
 
@@ -73,3 +76,66 @@ def get_document_chunks(client: QdrantClient, source: str) -> list[tuple[int, st
         rows.append((m.get("order", 0), m.get("page", 0), p.payload.get("page_content", "")))
     rows.sort(key=lambda r: r[0])
     return [(pg, txt) for _, pg, txt in rows]
+
+def find_documents_by_phrase(
+    client: QdrantClient,
+    phrase: str,
+) -> dict[str, list[tuple[int, str]]]:
+    """
+    Find documents containing a phrase in their indexed text.
+
+    Returns:
+        {
+            "document.pdf": [
+                (page_number, matching_snippet),
+                ...
+            ]
+        }
+    """
+    phrase = phrase.strip().casefold()
+    if not phrase or not client.collection_exists(config.COLLECTION):
+        return {}
+
+    matches: dict[str, list[tuple[int, str]]] = {}
+
+    for point in _scroll(client):
+        payload = point.payload or {}
+        metadata = payload.get("metadata", {})
+        source = metadata.get("source")
+
+        if not source:
+            continue
+
+        content = payload.get("page_content", "")
+        if not content:
+            continue
+
+        content_lower = content.casefold()
+        index = content_lower.find(phrase)
+
+        if index == -1:
+            continue
+
+        source = metadata.get("source")
+        if not source:
+            continue
+
+        start = max(0, index - 120)
+        end = min(len(content), index + len(phrase) + 180)
+
+        snippet = " ".join(content[start:end].split())
+
+        log.warning(
+            "PHRASE MATCH: term=%r source=%r page=%r snippet=%r",
+            phrase,
+            source,
+            metadata.get("page"),
+            snippet,
+        )
+        
+
+        page = metadata.get("page", 0)
+        matches.setdefault(source, []).append((page, snippet))
+
+    return matches
+

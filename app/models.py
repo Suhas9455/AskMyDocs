@@ -36,6 +36,7 @@ def get_llm(model: str | None = None, provider: str | None = None):
             api_key=os.getenv("GROQ_API_KEY"),
             base_url=config.GROQ_BASE_URL,
             temperature=0,
+            max_retries=0,
         )
 
     return ChatOpenAI(model=model, temperature=0)

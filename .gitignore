@@ -8,3 +8,5 @@ data/pdfs/*.pdf
 eval/results.json
 
 .env
+data/pdfs/*.pdf
+venv
